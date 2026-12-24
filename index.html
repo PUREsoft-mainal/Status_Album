@@ -47,8 +47,24 @@
         <!-- شريط الملصقات التلقائي -->
         <div id="stickers-bar" class="stickers-bar"></div>
 
-        <!-- مؤشر إرفاق الصوت -->
-        <div id="audio-status" class="audio-badge" style="display: none;"></div>
+        <!-- لوحة قص وتشغيل الصوت كبروفة -->
+        <div id="audio-trimmer-box" class="audio-trimmer-box" style="display: none;">
+            <div class="trimmer-header">
+                <button type="button" id="btn-preview-audio" class="btn-play-mini" onclick="toggleAudioPreview()">▶️ بروفة</button>
+                <span id="trim-duration-label" class="trim-duration">مدة المقطع: 00:00</span>
+                <button type="button" class="btn-remove-audio" onclick="removeSelectedAudio()">✕</button>
+            </div>
+            <div class="range-sliders">
+                <input type="range" id="trim-start" min="0" max="100" step="0.1" value="0">
+                <input type="range" id="trim-end" min="0" max="100" step="0.1" value="30">
+            </div>
+            <div class="trimmer-times">
+                <span id="trim-start-time">00:00</span>
+                <span class="trim-hint">حدد البداية والنهاية</span>
+                <span id="trim-end-time">00:00</span>
+            </div>
+            <audio id="preview-audio-player" style="display: none;"></audio>
+        </div>
 
         <!-- حقل التعليق على الصورة -->
         <input type="text" id="story-comment" class="neon-input" placeholder="اكتب تعليقاً أو ذكرى لهذه الصورة...">
@@ -63,6 +79,7 @@
     <!-- عارض الستوري بملء الشاشة -->
     <div id="story-viewer" class="story-viewer" style="display: none;">
         <button type="button" class="close-btn" onclick="closeViewer()">×</button>
+        <button type="button" id="viewer-sound-btn" class="sound-toggle-btn" onclick="toggleViewerAudio()">🔊</button>
         <div id="viewer-date" class="viewer-date"></div>
         <img id="viewer-img" src="" alt="عرض الذكرى">
         <div id="viewer-comment" class="viewer-comment"></div>
