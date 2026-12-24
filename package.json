@@ -1,0 +1,16 @@
+{
+  "name": "the-honor-album",
+  "version": "1.0.0",
+  "description": "ألبوم الذكريات التفاعلي من شركة The HONOR",
+  "main": "index.html",
+  "scripts": {
+    "build": "echo 'Ready for Android'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
