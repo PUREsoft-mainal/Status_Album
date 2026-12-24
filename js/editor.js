@@ -173,3 +173,9 @@ canvas.addEventListener('touchend', handleEnd);
 function getFinalImageDataURL() {
     return canvas.toDataURL('image/jpeg', 0.85);
 }
+
+function cycleFrame() {
+    currentFrameIndex = (currentFrameIndex + 1) % frameStyles.length;
+    renderCanvas();
+}
+
