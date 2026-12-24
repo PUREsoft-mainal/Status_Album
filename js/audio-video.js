@@ -1,105 +1,109 @@
 async function shareImageOrVideo(imageDataUrl, audioBlob, commentText) {
-try {
-const response = await fetch(imageDataUrl);
-const imageBlob = await response.blob();
-const imageFile = new File([imageBlob], 'The_HONOR_Memory.jpg', { type: 'image/jpeg' });
-if (!audioBlob) {
-    if (navigator.canShare && navigator.canShare({ files: [imageFile] })) {
-        await navigator.share({
-            title: 'ذكرى من تطبيق The HONOR',
-            text: commentText || 'ذكرى جميلة من ألبوم The HONOR',
-            files: [imageFile]
-        });
-    } else {
+    try {
+        const response = await fetch(imageDataUrl);
+        const imageBlob = await response.blob();
+        const imageFile = new File([imageBlob], 'The_HONOR_Memory.jpg', { type: 'image/jpeg' });
+
+        if (!audioBlob) {
+            if (navigator.canShare && navigator.canShare({ files: [imageFile] })) {
+                await navigator.share({
+                    title: 'ذكرى من تطبيق The HONOR',
+                    text: commentText || 'ذكرى جميلة من ألبوم The HONOR',
+                    files: [imageFile]
+                });
+            } else {
+                downloadFallback(imageDataUrl, 'The_HONOR_Memory.jpg');
+            }
+            return;
+        }
+
+        alert('جاري دمج الصورة مع الصوت لتجهيز ملف المشاركة...');
+        const videoBlob = await combineImageAndAudioToVideo(imageDataUrl, audioBlob);
+        const videoFile = new File([videoBlob], 'The_HONOR_Story.webm', { type: 'video/webm' });
+
+        if (navigator.canShare && navigator.canShare({ files: [videoFile] })) {
+            await navigator.share({
+                title: 'ستوري The HONOR',
+                text: commentText || 'ذكرى صوتية من تطبيق The HONOR',
+                files: [videoFile]
+            });
+        } else {
+            const url = URL.createObjectURL(videoBlob);
+            downloadFallback(url, 'The_HONOR_Story.webm');
+        }
+    } catch (err) {
+        console.error('خطأ في المشاركة:', err);
         downloadFallback(imageDataUrl, 'The_HONOR_Memory.jpg');
     }
-    return;
 }
 
-alert('جاري دمج الصورة مع الصوت لتجهيز ملف المشاركة...');
-const videoBlob = await combineImageAndAudioToVideo(imageDataUrl, audioBlob);
-const videoFile = new File([videoBlob], 'The_HONOR_Story.webm', { type: 'video/webm' });
-
-if (navigator.canShare && navigator.canShare({ files: [videoFile] })) {
-    await navigator.share({
-        title: 'ستوري The HONOR',
-        text: commentText || 'ذكرى صوتية من تطبيق The HONOR',
-        files: [videoFile]
-    });
-} else {
-    const url = URL.createObjectURL(videoBlob);
-    downloadFallback(url, 'The_HONOR_Story.webm');
-}
-} catch (err) {
-console.error('خطأ في المشاركة:', err);
-downloadFallback(imageDataUrl, 'The_HONOR_Memory.jpg');
-}
-}
 function combineImageAndAudioToVideo(imageDataUrl, audioBlob) {
-return new Promise((resolve) => {
-const tempCanvas = document.createElement('canvas');
-const tempCtx = tempCanvas.getContext('2d');
-const img = new Image();
-img.onload = () => {
-    tempCanvas.width = img.width;
-    tempCanvas.height = img.height;
+    return new Promise((resolve) => {
+        const tempCanvas = document.createElement('canvas');
+        const tempCtx = tempCanvas.getContext('2d');
+        const img = new Image();
 
-    const audioUrl = URL.createObjectURL(audioBlob);
-    const audio = new Audio(audioUrl);
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const source = audioCtx.createMediaElementSource(audio);
-    const dest = audioCtx.createMediaStreamDestination();
-    source.connect(dest);
-    source.connect(audioCtx.destination);
+        img.onload = () => {
+            tempCanvas.width = img.width;
+            tempCanvas.height = img.height;
 
-    const canvasStream = tempCanvas.captureStream(15);
-    const combinedStream = new MediaStream([
-        ...canvasStream.getVideoTracks(),
-        ...dest.stream.getAudioTracks()
-    ]);
+            const audioUrl = URL.createObjectURL(audioBlob);
+            const audio = new Audio(audioUrl);
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const source = audioCtx.createMediaElementSource(audio);
+            const dest = audioCtx.createMediaStreamDestination();
+            source.connect(dest);
+            source.connect(audioCtx.destination);
 
-    const recorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm' });
-    const chunks = [];
+            const canvasStream = tempCanvas.captureStream(15);
+            const combinedStream = new MediaStream([
+                ...canvasStream.getVideoTracks(),
+                ...dest.stream.getAudioTracks()
+            ]);
 
-    recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data);
-    };
+            const recorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm' });
+            const chunks = [];
 
-    recorder.onstop = () => {
-        audioCtx.close();
-        resolve(new Blob(chunks, { type: 'video/webm' }));
-    };
+            recorder.ondataavailable = (e) => {
+                if (e.data.size > 0) chunks.push(e.data);
+            };
 
-    const drawInterval = setInterval(() => {
-        tempCtx.drawImage(img, 0, 0);
-    }, 66);
+            recorder.onstop = () => {
+                audioCtx.close();
+                resolve(new Blob(chunks, { type: 'video/webm' }));
+            };
 
-    recorder.start();
-    audio.play();
+            const drawInterval = setInterval(() => {
+                tempCtx.drawImage(img, 0, 0);
+            }, 66);
 
-    const maxDuration = 15000;
-    const stopTimeout = setTimeout(() => {
-        if (recorder.state === 'recording') {
-            audio.pause();
-            clearInterval(drawInterval);
-            recorder.stop();
-        }
-    }, maxDuration);
+            recorder.start();
+            audio.play();
 
-    audio.onended = () => {
-        clearTimeout(stopTimeout);
-        clearInterval(drawInterval);
-        if (recorder.state === 'recording') recorder.stop();
-    };
-};
-img.src = imageDataUrl;
-});
+            const maxDuration = 15000;
+            const stopTimeout = setTimeout(() => {
+                if (recorder.state === 'recording') {
+                    audio.pause();
+                    clearInterval(drawInterval);
+                    recorder.stop();
+                }
+            }, maxDuration);
+
+            audio.onended = () => {
+                clearTimeout(stopTimeout);
+                clearInterval(drawInterval);
+                if (recorder.state === 'recording') recorder.stop();
+            };
+        };
+        img.src = imageDataUrl;
+    });
 }
+
 function downloadFallback(url, filename) {
-const a = document.createElement('a');
-a.href = url;
-a.download = filename;
-document.body.appendChild(a);
-a.click();
-document.body.removeChild(a);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
 }
