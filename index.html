@@ -1,1 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The HONOR - ألبوم الذكريات</title>
+    <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="brand-logo">The <span>HONOR</span></div>
+        <div class="subtitle">ألبوم الذكريات التفاعلي بدون إنترنت</div>
+    </header>
+
+    <!-- شريط القصص (Stories) -->
+    <section class="stories-bar" id="stories-list">
+        <label for="image-input" class="story-add">
+            <span>+</span>
+            <small>ذكرى جديدة</small>
+        </label>
+        <input type="file" id="image-input" accept="image/*" style="display: none;">
+    </section>
+
+    <!-- قسم التعديل (يظهر عند اختيار أو التقاط صورة) -->
+    <main id="editor-section" style="display: none;">
+        <div class="canvas-wrapper">
+            <canvas id="photo-canvas"></canvas>
+        </div>
+
+        <!-- شريط أدوات التعديل والفلاتر -->
+        <div class="tools-bar">
+            <button type="button" onclick="applyFilter('none')">أصلي</button>
+            <button type="button" onclick="applyFilter('grayscale(100%)')">أبيض وأسود</button>
+            <button type="button" onclick="applyFilter('sepia(80%)')">كلاسيكي</button>
+            <button type="button" onclick="applyFilter('contrast(130%) saturate(130%)')">حيوي</button>
+            <button type="button" onclick="applyFilter('brightness(115%) blur(0.5px)')">ناعم</button>
+            <button type="button" onclick="promptAddText()">✍️ نص</button>
+            <label for="audio-input" class="tool-btn">🎵 صوت</label>
+            <input type="file" id="audio-input" accept="audio/*" style="display: none;">
+        </div>
+
+        <!-- شريط الملصقات التلقائي -->
+        <div id="stickers-bar" class="stickers-bar"></div>
+
+        <!-- مؤشر إرفاق الصوت -->
+        <div id="audio-status" class="audio-badge" style="display: none;"></div>
+
+        <!-- حقل التعليق على الصورة -->
+        <input type="text" id="story-comment" class="neon-input" placeholder="اكتب تعليقاً أو ذكرى لهذه الصورة...">
+
+        <!-- أزرار الحفظ والمشاركة -->
+        <div class="action-buttons">
+            <button type="button" class="btn-gold" onclick="saveCurrentStory()">💾 حفظ كـ ستوري</button>
+            <button type="button" class="btn-neon" onclick="exportAndShare()">📤 تصدير / مشاركة</button>
+        </div>
+        <button type="button" class="btn-cancel" onclick="closeEditor()">إلغاء وتراجع</button>
+    </main>
+
+    <!-- عارض الستوري بملء الشاشة -->
+    <div id="story-viewer" class="story-viewer" style="display: none;">
+        <button type="button" class="close-btn" onclick="closeViewer()">×</button>
+        <div id="viewer-date" class="viewer-date"></div>
+        <img id="viewer-img" src="" alt="عرض الذكرى">
+        <div id="viewer-comment" class="viewer-comment"></div>
+        <audio id="viewer-audio" loop style="display: none;"></audio>
+        
+        <div class="viewer-actions">
+            <button type="button" class="btn-neon" onclick="shareActiveStory()">📤 مشاركة</button>
+            <button type="button" class="btn-danger" onclick="deleteActiveStory()">🗑️ حذف</button>
+        </div>
+    </div>
+
+    <!-- استدعاء ملفات الجافاسكريبت بالترتيب -->
+    <script src="js/db.js"></script>
+    <script src="js/stickers.js"></script>
+    <script src="js/editor.js"></script>
+    <script src="js/audio-video.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
 
