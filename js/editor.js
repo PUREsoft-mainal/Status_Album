@@ -5,6 +5,8 @@ let baseImage = null;
 let currentFilter = 'none';
 let canvasElements = [];
 let selectedElement = null;
+let currentFrameIndex = 0;
+const frameStyles = ['none', 'gold', 'purple', 'royal'];
 
 function initEditorWithImage(file) {
     const reader = new FileReader();
@@ -19,6 +21,7 @@ function initEditorWithImage(file) {
             baseImage = img;
             currentFilter = 'none';
             canvasElements = [];
+            currentFrameIndex = 0;
             renderCanvas();
         };
         img.src = e.target.result;
@@ -85,6 +88,34 @@ function renderCanvas() {
             ctx.drawImage(el.img, el.x, el.y, el.width, el.height);
         }
     });
+
+    // رسم الإطار المختار فوق الصورة
+    const activeFrame = frameStyles[currentFrameIndex];
+    if (activeFrame !== 'none') {
+        ctx.save();
+        const pad = Math.max(12, Math.floor(canvas.width * 0.025));
+        if (activeFrame === 'gold') {
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = pad;
+            ctx.shadowColor = '#f59e0b';
+            ctx.shadowBlur = 15;
+            ctx.strokeRect(pad / 2, pad / 2, canvas.width - pad, canvas.height - pad);
+        } else if (activeFrame === 'purple') {
+            ctx.strokeStyle = '#a855f7';
+            ctx.lineWidth = pad;
+            ctx.shadowColor = '#a855f7';
+            ctx.shadowBlur = 15;
+            ctx.strokeRect(pad / 2, pad / 2, canvas.width - pad, canvas.height - pad);
+        } else if (activeFrame === 'royal') {
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = pad / 2;
+            ctx.strokeRect(pad, pad, canvas.width - pad * 2, canvas.height - pad * 2);
+            ctx.strokeStyle = '#a855f7';
+            ctx.lineWidth = pad / 3;
+            ctx.strokeRect(pad * 1.8, pad * 1.8, canvas.width - pad * 3.6, canvas.height - pad * 3.6);
+        }
+        ctx.restore();
+    }
 }
 
 function getTouchPos(e) {
