@@ -13,7 +13,7 @@ document.getElementById('image-input').addEventListener('change', (e) => {
     selectedAudioBlob = null;
     document.getElementById('audio-status').style.display = 'none';
     document.getElementById('story-comment').value = '';
-    document.getElementById('editor-section').style.display = 'block';
+    document.getElementById('editor-section').style.display = 'flex';
 
     initEditorWithImage(file);
 });
