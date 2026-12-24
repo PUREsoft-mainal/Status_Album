@@ -1,3 +1,7 @@
+window.onerror = function(msg, url, line) {
+    alert("تنبيه برمجي: " + msg + "\nفي الملف: " + url + "\nالسطر: " + line);
+};
+
 let rawAudioFile = null;
 let trimStartSec = 0;
 let trimEndSec = 0;
