@@ -1,0 +1,16 @@
+{
+  "name": "The HONOR - ألبوم الذكريات",
+  "short_name": "The HONOR",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#070b19",
+  "theme_color": "#070b19",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
