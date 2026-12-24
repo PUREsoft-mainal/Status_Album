@@ -1,17 +1,26 @@
-let selectedAudioBlob = null;
+let rawAudioFile = null;
+let trimStartSec = 0;
+let trimEndSec = 0;
 let activeStory = null;
 
 document.addEventListener('DOMContentLoaded', () => {
     loadStoriesList();
     loadStickersGallery((stickerSrc) => addStickerToCanvas(stickerSrc));
+    setupTrimmerListeners();
 });
+
+function formatTime(sec) {
+    if (isNaN(sec) || sec < 0) return '00:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
 document.getElementById('image-input').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    selectedAudioBlob = null;
-    document.getElementById('audio-status').style.display = 'none';
+    removeSelectedAudio();
     document.getElementById('story-comment').value = '';
     document.getElementById('editor-section').style.display = 'flex';
 
@@ -22,45 +31,135 @@ document.getElementById('audio-input').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    selectedAudioBlob = file;
-    const badge = document.getElementById('audio-status');
-    badge.textContent = `🎵 تم إرفاق الصوت: ${file.name}`;
-    badge.style.display = 'block';
+    rawAudioFile = file;
+    const player = document.getElementById('preview-audio-player');
+    player.src = URL.createObjectURL(file);
+
+    player.onloadedmetadata = () => {
+        const totalDur = player.duration;
+        const startSlider = document.getElementById('trim-start');
+        const endSlider = document.getElementById('trim-end');
+
+        startSlider.max = totalDur;
+        endSlider.max = totalDur;
+
+        trimStartSec = 0;
+        trimEndSec = Math.min(30, totalDur); // افتراضياً أول 30 ثانية أو كامل المقطع إذا كان أقصر
+
+        startSlider.value = trimStartSec;
+        endSlider.value = trimEndSec;
+
+        updateTrimmerUI();
+        document.getElementById('audio-trimmer-box').style.display = 'block';
+    };
 });
 
+function setupTrimmerListeners() {
+    const startSlider = document.getElementById('trim-start');
+    const endSlider = document.getElementById('trim-end');
+    const player = document.getElementById('preview-audio-player');
+
+    startSlider.addEventListener('input', () => {
+        let val = parseFloat(startSlider.value);
+        if (val >= trimEndSec - 1) {
+            val = Math.max(0, trimEndSec - 1);
+            startSlider.value = val;
+        }
+        trimStartSec = val;
+        player.currentTime = trimStartSec;
+        updateTrimmerUI();
+    });
+
+    endSlider.addEventListener('input', () => {
+        let val = parseFloat(endSlider.value);
+        if (val <= trimStartSec + 1) {
+            val = Math.min(parseFloat(endSlider.max), trimStartSec + 1);
+            endSlider.value = val;
+        }
+        trimEndSec = val;
+        updateTrimmerUI();
+    });
+
+    // إيقاف البروفة وتكرارها داخل حدود العلامتين فقط
+    player.addEventListener('timeupdate', () => {
+        if (player.currentTime >= trimEndSec) {
+            player.currentTime = trimStartSec;
+        }
+    });
+}
+
+function updateTrimmerUI() {
+    document.getElementById('trim-start-time').textContent = formatTime(trimStartSec);
+    document.getElementById('trim-end-time').textContent = formatTime(trimEndSec);
+    const clipLen = Math.max(0, trimEndSec - trimStartSec);
+    document.getElementById('trim-duration-label').textContent = `مدة المقطع: ${formatTime(clipLen)}`;
+}
+
+function toggleAudioPreview() {
+    const player = document.getElementById('preview-audio-player');
+    const btn = document.getElementById('btn-preview-audio');
+    if (player.paused) {
+        if (player.currentTime < trimStartSec || player.currentTime >= trimEndSec) {
+            player.currentTime = trimStartSec;
+        }
+        player.play();
+        btn.textContent = '⏸️ إيقاف';
+    } else {
+        player.pause();
+        btn.textContent = '▶️ بروفة';
+    }
+}
+
+function removeSelectedAudio() {
+    const player = document.getElementById('preview-audio-player');
+    player.pause();
+    player.src = '';
+    rawAudioFile = null;
+    document.getElementById('audio-input').value = '';
+    document.getElementById('audio-trimmer-box').style.display = 'none';
+    document.getElementById('btn-preview-audio').textContent = '▶️ بروفة';
+}
+
 function closeEditor() {
+    removeSelectedAudio();
     document.getElementById('editor-section').style.display = 'none';
     document.getElementById('image-input').value = '';
-    selectedAudioBlob = null;
 }
 
 async function saveCurrentStory() {
     const imageDataUrl = getFinalImageDataURL();
     const comment = document.getElementById('story-comment').value.trim();
 
+    let finalAudioBlob = null;
+    if (rawAudioFile) {
+        finalAudioBlob = await cropAudioToWavBlob(rawAudioFile, trimStartSec, trimEndSec);
+    }
+
     const storyObj = {
         image: imageDataUrl,
-        audio: selectedAudioBlob,
+        audio: finalAudioBlob,
         comment: comment,
         date: new Date().toLocaleDateString('ar-EG', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
+            year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
         })
     };
 
     await addStoryToDB(storyObj);
     closeEditor();
     loadStoriesList();
-    alert('تم حفظ الذكرى بنجاح في ألبوم The HONOR!');
+    alert('تم حفظ الذكرى بنجاح في ألبوم Status_Album!');
 }
 
 async function exportAndShare() {
     const imageDataUrl = getFinalImageDataURL();
     const comment = document.getElementById('story-comment').value.trim();
-    await shareImageOrVideo(imageDataUrl, selectedAudioBlob, comment);
+
+    let finalAudioBlob = null;
+    if (rawAudioFile) {
+        finalAudioBlob = await cropAudioToWavBlob(rawAudioFile, trimStartSec, trimEndSec);
+    }
+
+    await shareImageOrVideo(imageDataUrl, finalAudioBlob, comment);
 }
 
 async function loadStoriesList() {
@@ -99,14 +198,35 @@ function openStoryViewer(story) {
     }
 
     const audioPlayer = document.getElementById('viewer-audio');
+    const soundBtn = document.getElementById('viewer-sound-btn');
+
     if (story.audio) {
+        soundBtn.style.display = 'block';
         audioPlayer.src = URL.createObjectURL(story.audio);
-        audioPlayer.play().catch(() => {});
+        audioPlayer.currentTime = 0;
+        audioPlayer.play().then(() => {
+            soundBtn.textContent = '🔊';
+        }).catch(() => {
+            soundBtn.textContent = '🔇';
+        });
     } else {
+        soundBtn.style.display = 'none';
         audioPlayer.src = '';
     }
 
     document.getElementById('story-viewer').style.display = 'flex';
+}
+
+function toggleViewerAudio() {
+    const audioPlayer = document.getElementById('viewer-audio');
+    const soundBtn = document.getElementById('viewer-sound-btn');
+    if (audioPlayer.paused) {
+        audioPlayer.play();
+        soundBtn.textContent = '🔊';
+    } else {
+        audioPlayer.pause();
+        soundBtn.textContent = '🔇';
+    }
 }
 
 function closeViewer() {
