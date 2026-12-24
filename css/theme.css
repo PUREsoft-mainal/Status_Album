@@ -111,6 +111,7 @@ body {
 }
 
 .canvas-wrapper {
+    position: relative;
     flex: 1;
     min-height: 0;
     width: 100%;
@@ -125,6 +126,26 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+.canvas-close-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 10;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--neon-red);
+    border: 1px solid var(--neon-red);
+    font-size: 1.1rem;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
 }
 
 canvas {
