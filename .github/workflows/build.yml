@@ -24,11 +24,15 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Capacitor and Build Android Project
+      - name: Prepare Web Assets in www
         run: |
           mkdir -p www
-          cp index.html manifest.json sw.js icon.png www/
-          cp -r css js stickers www/
+          cp index.html www/
+          cp manifest.json sw.js icon.png www/ 2>/dev/null || true
+          cp -r css js stickers www/ 2>/dev/null || true
+
+      - name: Install Capacitor and Build Android Project
+        run: |
           npm install
           npx cap add android
           sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n<application/' android/app/src/main/AndroidManifest.xml
@@ -36,11 +40,13 @@ jobs:
 
       - name: Set App Icon
         run: |
-          cp icon.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
-          cp icon.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
-          cp icon.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
-          cp icon.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
-          cp icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          if [ -f "icon.png" ]; then
+            cp icon.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+            cp icon.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+            cp icon.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+            cp icon.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+            cp icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          fi
 
       - name: Build Debug APK
         run: |
