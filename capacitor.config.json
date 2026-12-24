@@ -1,0 +1,6 @@
+{
+  "appId": "com.thehonor.album",
+  "appName": "The HONOR Album",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
