@@ -161,3 +161,20 @@ height: 35px;
 border-radius: 50%;
 font-size: 1.2rem;
 }
+
+.stickers-bar {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 8px 0;
+}
+.sticker-thumb {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+    background: var(--card-navy);
+    border: 1px solid var(--neon-gold);
+    border-radius: 10px;
+    padding: 4px;
+    cursor: pointer;
+}
