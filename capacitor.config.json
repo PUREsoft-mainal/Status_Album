@@ -1,6 +1,6 @@
 {
-  "appId": "com.thehonor.album",
-  "appName": "The HONOR Album",
-  "webDir": "www",
+  "appId": "com.thehonor.statusalbum",
+  "appName": "Status_Album",
+  "webDir": ".",
   "bundledWebRuntime": false
 }
