@@ -127,7 +127,7 @@ function removeSelectedAudio() {
 function closeEditor() {
     removeSelectedAudio();
     document.getElementById('editor-section').style.display = 'none';
-    document.getElementById('image-input').value = '';
+    document.getElementById('media-input').value = '';
 }
 
 async function saveCurrentStory() {
@@ -170,7 +170,7 @@ async function loadStoriesList() {
     const stories = await getAllStoriesFromDB();
     const container = document.getElementById('stories-list');
     const addBtn = container.querySelector('.story-add');
-    const fileInput = container.querySelector('#image-input');
+    const fileInput = container.querySelector('#media-input');
 
     container.innerHTML = '';
     container.appendChild(addBtn);
