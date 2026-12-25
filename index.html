@@ -16,23 +16,34 @@
 
     <!-- شريط القصص (Stories) -->
     <section class="stories-bar" id="stories-list">
-        <label for="image-input" class="story-add">
+        <label for="media-input" class="story-add">
             <span>+</span>
             <small>ذكرى جديدة</small>
         </label>
-        <input type="file" id="image-input" accept="image/*" style="display: none;">
+        <input type="file" id="media-input" accept="image/*,video/*" multiple style="display: none;">
     </section>
 
     <!-- قسم التعديل (يظهر عند اختيار أو التقاط صورة) -->
     <main id="editor-section" style="display: none;">
         <div class="canvas-wrapper">
-            <button type="button" class="canvas-close-btn" onclick="closeEditor()" title="إلغاء الصورة">✕</button>
+            <button type="button" class="canvas-close-btn" onclick="closeEditor()" title="إلغاء">✕</button>
+            
+            <!-- زر الثلاث نقاط وقائمته -->
+            <button type="button" class="canvas-menu-btn" onclick="toggleEditorMenu()">⋮</button>
+            <div id="editor-dropdown-menu" class="dropdown-menu" style="display: none;">
+                <button type="button" onclick="saveCurrentStory(); toggleEditorMenu();">💾 حفظ كـ ستوري</button>
+                <button type="button" onclick="exportAndShare(); toggleEditorMenu();">📤 تصدير / مشاركة MP4</button>
+                <button type="button" onclick="addMoreSlides(); toggleEditorMenu();">➕ إضافة صور للألبوم</button>
+            </div>
+
+            <video id="source-video-player" playsinline muted style="display: none;"></video>
             <canvas id="photo-canvas"></canvas>
         </div>
 
         <!-- شريط أدوات التعديل والفلاتر -->
         <div class="tools-bar">
-            <button type="button" onclick="promptAddText()">✍️ نص</button>
+            <button type="button" id="btn-mic-record" onclick="toggleMicRecording()">🎙️ تسجيل صوت</button>
+            <button type="button" id="btn-mute-video" onclick="toggleVideoMute()" style="display: none;">🔇 كتم الفيديو</button>
             <button type="button" onclick="cycleFrame()">🖼️ إطار</button>
             <button type="button" onclick="applyFilter('none')">أصلي</button>
             <button type="button" onclick="applyFilter('grayscale(100%)')">أبيض وأسود</button>
@@ -86,6 +97,7 @@
         <audio id="viewer-audio" loop style="display: none;"></audio>
         
         <div class="viewer-actions">
+            <button type="button" class="btn-gold" onclick="editActiveStory()">✏️ تعديل</button>
             <button type="button" class="btn-neon" onclick="shareActiveStory()">📤 مشاركة</button>
             <button type="button" class="btn-danger" onclick="deleteActiveStory()">🗑️ حذف</button>
         </div>
