@@ -1,6 +1,47 @@
-const DB_NAME = 'TheHonorAlbumDB';
+const DB_NAME = 'StatusAlbumDB';
 const DB_VERSION = 1;
 const STORE_NAME = 'stories';
+const APP_FOLDER = 'Status_Album';
+
+// تهيئة مجلد التطبيق على ذاكرة الهاتف (عند التشغيل كـ APK)
+async function ensureAppDirectory() {
+    if (!window.Capacitor || !window.Capacitor.Plugins.Filesystem) return;
+    const { Filesystem } = window.Capacitor.Plugins;
+    try {
+        await Filesystem.mkdir({
+            path: APP_FOLDER,
+            directory: 'EXTERNAL', // مسار Android/data/com.Status.Album/files/Status_Album
+            recursive: true
+        });
+    } catch (e) {
+        // المجلد موجود مسبقاً
+    }
+}
+
+// حفظ ملف فعلي (صورة أو صوت) داخل مجلد التطبيق على الهاتف
+async function savePhysicalFileToPhone(fileName, base64Data) {
+    if (!window.Capacitor || !window.Capacitor.Plugins.Filesystem) return null;
+    const { Filesystem } = window.Capacitor.Plugins;
+    await ensureAppDirectory();
+
+    const cleanBase64 = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
+    const result = await Filesystem.writeFile({
+        path: `${APP_FOLDER}/${fileName}`,
+        data: cleanBase64,
+        directory: 'EXTERNAL',
+        recursive: true
+    });
+    return result.uri; // المسار الفعلي للملف على ذاكرة الهاتف
+}
+
+// تحويل Blob إلى Base64 لحفظه كملف حقيقي
+function blobToBase64(blob) {
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+    });
+}
 
 function openDatabase() {
     return new Promise((resolve, reject) => {
@@ -17,6 +58,19 @@ function openDatabase() {
 }
 
 async function addStoryToDB(storyData) {
+    const timestamp = Date.now();
+    // 1. حفظ الصورة كملف فعلي في مجلد التطبيق على الهاتف
+    const imgUri = await savePhysicalFileToPhone(`IMG_${timestamp}.jpg`, storyData.image);
+    if (imgUri) storyData.imageUri = imgUri;
+
+    // 2. حفظ المقطع الصوتي المقصوص كملف فعلي في نفس المجلد
+    if (storyData.audio) {
+        const audioBase64 = await blobToBase64(storyData.audio);
+        const audioUri = await savePhysicalFileToPhone(`AUD_${timestamp}.webm`, audioBase64);
+        if (audioUri) storyData.audioUri = audioUri;
+    }
+
+    // 3. تسجيل الفهرس في قاعدة البيانات للعرض السريع
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
