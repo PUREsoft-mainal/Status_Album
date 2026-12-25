@@ -5,33 +5,39 @@ const APP_FOLDER = 'Status_Album';
 
 // تهيئة مجلد التطبيق على ذاكرة الهاتف (عند التشغيل كـ APK)
 async function ensureAppDirectory() {
-    if (!window.Capacitor || !window.Capacitor.Plugins.Filesystem) return;
-    const { Filesystem } = window.Capacitor.Plugins;
     try {
+        if (!window.Capacitor || !window.Capacitor.Plugins || !window.Capacitor.Plugins.Filesystem) return;
+        const { Filesystem } = window.Capacitor.Plugins;
         await Filesystem.mkdir({
-            path: APP_FOLDER,
-            directory: 'EXTERNAL', // مسار Android/data/com.Status.Album/files/Status_Album
+            path: 'Status_Album',
+            directory: 'DOCUMENTS', // مسار ظاهر ومفتوح: /storage/emulated/0/Documents/Status_Album
             recursive: true
         });
     } catch (e) {
-        // المجلد موجود مسبقاً
+        // المجلد موجود مسبقاً أو محمي
     }
 }
 
-// حفظ ملف فعلي (صورة أو صوت) داخل مجلد التطبيق على الهاتف
 async function savePhysicalFileToPhone(fileName, base64Data) {
-    if (!window.Capacitor || !window.Capacitor.Plugins.Filesystem) return null;
-    const { Filesystem } = window.Capacitor.Plugins;
-    await ensureAppDirectory();
+    try {
+        if (!window.Capacitor || !window.Capacitor.Plugins || !window.Capacitor.Plugins.Filesystem) {
+            return null;
+        }
+        const { Filesystem } = window.Capacitor.Plugins;
+        await ensureAppDirectory();
 
-    const cleanBase64 = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
-    const result = await Filesystem.writeFile({
-        path: `${APP_FOLDER}/${fileName}`,
-        data: cleanBase64,
-        directory: 'EXTERNAL',
-        recursive: true
-    });
-    return result.uri; // المسار الفعلي للملف على ذاكرة الهاتف
+        const cleanBase64 = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
+        const result = await Filesystem.writeFile({
+            path: `Status_Album/${fileName}`,
+            data: cleanBase64,
+            directory: 'DOCUMENTS', // يظهر في مدير الملفات تحت: المستندات (Documents) > Status_Album
+            recursive: true
+        });
+        return result.uri;
+    } catch (e) {
+        console.warn('تم الحفظ في قاعدة البيانات الداخلية للتطبيق:', e);
+        return null;
+    }
 }
 
 // تحويل Blob إلى Base64 لحفظه كملف حقيقي
