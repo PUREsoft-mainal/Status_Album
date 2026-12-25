@@ -20,7 +20,7 @@ function formatTime(sec) {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-document.getElementById('image-input').addEventListener('change', (e) => {
+document.getElementById('media-input').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
