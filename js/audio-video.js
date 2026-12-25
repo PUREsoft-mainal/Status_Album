@@ -65,42 +65,39 @@ function audioBufferToWav(buffer) {
 
 async function shareImageOrVideo(imageDataUrl, audioBlob, commentText) {
     try {
-        const response = await fetch(imageDataUrl);
-        const imageBlob = await response.blob();
-        const imageFile = new File([imageBlob], 'Status_Album_Memory.jpg', { type: 'image/jpeg' });
+        const fileName = `Status_Album_${Date.now()}.jpg`;
 
-        if (!audioBlob) {
-            if (navigator.canShare && navigator.canShare({ files: [imageFile] })) {
-                await navigator.share({
-                    title: 'ذكرى من Status_Album',
-                    text: commentText || 'ذكرى جميلة من تطبيق Status_Album - The HONOR',
-                    files: [imageFile]
-                });
-            } else {
-                downloadFallback(imageDataUrl, 'Status_Album_Memory.jpg');
-            }
+        // إذا كان يعمل كتطبيق أندرويد (APK)
+        if (window.Capacitor && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) {
+            const { Filesystem, Share } = window.Capacitor.Plugins;
+            const cleanBase64 = imageDataUrl.split(',')[1];
+
+            // حفظ الملف في مجلد التطبيق أولاً
+            const savedFile = await Filesystem.writeFile({
+                path: `Status_Album/${fileName}`,
+                data: cleanBase64,
+                directory: 'EXTERNAL',
+                recursive: true
+            });
+
+            // مشاركة الملف الفعلي مباشرة عبر تطبيقات الهاتف
+            await Share.share({
+                title: 'Status_Album - The HONOR',
+                text: commentText || 'ذكرى من ألبوم Status_Album',
+                url: savedFile.uri,
+                dialogTitle: 'مشاركة الذكرى عبر...'
+            });
             return;
         }
 
-        alert('جاري دمج الصورة مع المقطع الصوتي المقصوص...');
-        const videoBlob = await combineImageAndAudioToVideo(imageDataUrl, audioBlob);
-        const videoFile = new File([videoBlob], 'Status_Album_Story.webm', { type: 'video/webm' });
-
-        if (navigator.canShare && navigator.canShare({ files: [videoFile] })) {
-            await navigator.share({
-                title: 'ستوري Status_Album',
-                text: commentText || 'ذكرى صوتية من Status_Album - The HONOR',
-                files: [videoFile]
-            });
-        } else {
-            const url = URL.createObjectURL(videoBlob);
-            downloadFallback(url, 'Status_Album_Story.webm');
-        }
+        // في حال التشغيل من المتصفح مؤقتاً
+        downloadToDeviceFolder(imageDataUrl, fileName);
+        alert('تم حفظ الصورة بنجاح!');
     } catch (err) {
-        console.error('خطأ في المشاركة:', err);
-        downloadFallback(imageDataUrl, 'Status_Album_Memory.jpg');
+        alert('تنبيه أثناء المشاركة: ' + err.message);
     }
 }
+
 
 function combineImageAndAudioToVideo(imageDataUrl, audioBlob) {
     return new Promise((resolve) => {
